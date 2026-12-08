@@ -14,6 +14,8 @@ Project structure is changed to make Intellij IDE work.  gradlew needs to be run
 
 ### Version compatibility
 
+krdb 3.3.8 <==> Kotlin 2.5.0
+
 krdb 3.3.7 <==> Kotlin 2.4.21
 
 krdb 3.3.6 <==> Kotlin 2.4.20

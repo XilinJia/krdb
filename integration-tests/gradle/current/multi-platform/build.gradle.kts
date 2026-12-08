@@ -30,7 +30,6 @@ kotlin {
             val hostArch = System.getProperty("os.arch")
             when (hostArch) {
                 "aarch64" -> macosArm64("native")
-                "x86_64" -> macosX64("native")
                 else -> throw GradleException("Unrecognized architecture: $hostArch")
             }
         }

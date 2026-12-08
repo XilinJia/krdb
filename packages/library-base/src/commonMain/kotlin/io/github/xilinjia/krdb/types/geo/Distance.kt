@@ -22,7 +22,7 @@ import kotlin.math.PI
  * This class represents a distance following the surface of the earth. It can be used in geospatial
  * queries like those represented by a [GeoCircle].
  */
-@ExperimentalGeoSpatialApi
+@ExperimentalGeoSpatialApi @ConsistentCopyVisibility
 public data class Distance private constructor(
     private val radians: Double
 ) {

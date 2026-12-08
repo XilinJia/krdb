@@ -62,7 +62,7 @@ val HOST_OS: OperatingSystem = findHostOs()
 
 object Realm {
     val ciBuild = (System.getenv("CI") != null)
-    const val version = "3.3.7"
+    const val version = "3.3.8"
     const val group = "io.github.xilinjia.krdb"
     const val projectUrl = "https://realm.io"
     const val pluginPortalId = "io.github.xilinjia.krdb"
@@ -100,8 +100,8 @@ object Versions {
         const val minSdk = 21
         const val targetSdk = 37
         const val compileSdkVersion = 37
-        const val buildToolsVersion = "37.2.0"  // not used
-        const val buildTools = "9.5.1" // https://maven.google.com/web/index.html?q=gradle#com.android.tools.build:gradle
+//        const val buildToolsVersion = "37.2.0"  // not used
+        const val buildTools = "9.5.3" // https://maven.google.com/web/index.html?q=gradle#com.android.tools.build:gradle
         const val ndkVersion = "30.0.16248370"
         const val r8 = "9.5.29" // See https://developer.android.com/build/kotlin-support   https://mvnrepository.com/artifact/com.android.tools/r8
     }
@@ -112,11 +112,11 @@ object Versions {
 
     // When updating the Kotlin version, also remember to update /examples/min-android-sample/build.gradle.kts
     // these need to be compatible with Kotlin version: atomicfu, atomicfuPlugin, serialization, kotlinCompileTesting, ktlint
-    const val kotlin = "2.4.21" // https://github.com/JetBrains/kotlin and https://kotlinlang.org/docs/releases.html#release-details
-    const val latestKotlin = "2.4.21" // https://kotlinlang.org/docs/eap.html#build-details
-    const val kotlinCompileTesting = "0.14.0" // https://github.com/zacsweers/kotlin-compile-testing
-    const val kotlinDSLPluging = "6.7.13"    // https://plugins.gradle.org/plugin/org.gradle.kotlin.kotlin-dsl
-    const val serialization = "1.12.0" // https://github.com/Kotlin/kotlinx.serialization
+    const val kotlin = "2.5.0" // https://github.com/JetBrains/kotlin and https://kotlinlang.org/docs/releases.html#release-details
+    const val latestKotlin = "2.5.0" // https://kotlinlang.org/docs/eap.html#build-details
+    const val kotlinCompileTesting = "0.16.0" // https://github.com/zacsweers/kotlin-compile-testing
+//    const val kotlinDSLPluging = "6.8.1"  // not used now  // https://plugins.gradle.org/plugin/org.gradle.kotlin.kotlin-dsl
+    const val serialization = "1.13.0" // https://github.com/Kotlin/kotlinx.serialization
     const val atomicfu = "0.33.0" // https://github.com/Kotlin/kotlinx.atomicfu
     const val atomicfuPlugin = "0.33.0" // https://github.com/Kotlin/kotlinx.atomicfu
     const val ktlint = "1.8.0" // https://github.com/pinterest/ktlint

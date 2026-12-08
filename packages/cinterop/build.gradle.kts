@@ -214,35 +214,6 @@ kotlin {
             }
         }
     }
-    macosX64 {
-        compilations.getByName("main") {
-            cinterops.create("realm_wrapper") {
-                definitionFile.set(project.file("src/native/realm.def"))
-                packageName = "realm_wrapper"
-                includeDirs("$absoluteCorePath/src/")
-            }
-            // Relative paths in def file depends are resolved differently dependent on execution
-            // location
-            // https://youtrack.jetbrains.com/issue/KT-43439
-            // https://github.com/JetBrains/kotlin-native/issues/2314
-            // ... and def file does not support using environment variables
-            // https://github.com/JetBrains/kotlin-native/issues/3631
-            // so resolving paths through gradle
-//            kotlinOptions.freeCompilerArgs += when(buildType) {
-//                BuildType.DEBUG -> nativeLibraryIncludesMacosUniversalDebug
-//                BuildType.RELEASE -> nativeLibraryIncludesMacosUniversalRelease
-//            }
-            compileTaskProvider.configure {
-                compilerOptions {
-                    freeCompilerArgs.addAll(
-                        when (buildType) {
-                            BuildType.DEBUG -> nativeLibraryIncludesMacosUniversalDebug
-                            BuildType.RELEASE -> nativeLibraryIncludesMacosUniversalRelease
-                        })
-                }
-            }
-        }
-    }
     macosArm64 {
         compilations.getByName("main") {
             cinterops.create("realm_wrapper") {
@@ -326,14 +297,8 @@ kotlin {
         val iosSimulatorArm64Test by getting {
             dependsOn(nativeDarwinTest)
         }
-        val macosX64Main by getting {
-            dependsOn(nativeDarwin)
-        }
         val macosArm64Main by getting {
             dependsOn(nativeDarwin)
-        }
-        val macosX64Test by getting {
-            dependsOn(nativeDarwinTest)
         }
         val macosArm64Test by getting {
             dependsOn(nativeDarwinTest)
@@ -1029,9 +994,6 @@ afterEvaluate {
         dependsOn("generateSdkVersionConstant")
     }
     tasks.named("macosArm64SourcesJar") {
-        dependsOn("generateSdkVersionConstant")
-    }
-    tasks.named("macosX64SourcesJar") {
         dependsOn("generateSdkVersionConstant")
     }
 }

@@ -254,7 +254,6 @@ kotlin {
         macosArm64("macos")
     } else if (HOST_OS == OperatingSystem.MACOS_X64) {
         iosX64("ios")
-        macosX64("macos")
     }
     // targets.filterIsInstance<KotlinNativeTargetWithSimulatorTests>().forEach { simulatorTargets ->
     //     simulatorTargets.testRuns.forEach { testRun ->

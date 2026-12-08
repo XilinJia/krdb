@@ -48,7 +48,6 @@ kotlin {
         iosX64()
         iosSimulatorArm64()
         iosArm64()
-        macosX64()
         macosArm64()
     }
 
@@ -97,9 +96,6 @@ kotlin {
             }
             val nativeIos by creating {
                 dependsOn(nativeDarwin)
-            }
-            val macosX64Main by getting {
-                dependsOn(nativeMacos)
             }
             val macosArm64Main by getting {
                 dependsOn(nativeMacos)

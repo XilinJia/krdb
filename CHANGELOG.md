@@ -1,3 +1,11 @@
+## 3.3.8
+
+* migrated to Kotlin 2.5.0
+* removed the unnecessary dependency gradle-kotlin-dsl-plugins
+* remved MacOSX64 builds
+* gradle upped to 9.9.3
+* various dependencies updates
+
 ## 3.3.7
 
 * Kotlin upped to 2.4.21

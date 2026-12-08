@@ -55,6 +55,7 @@ import org.jetbrains.kotlin.ir.builders.declarations.addProperty
 import org.jetbrains.kotlin.ir.builders.declarations.addValueParameter
 import org.jetbrains.kotlin.ir.builders.declarations.buildField
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
+import org.jetbrains.kotlin.ir.builders.declarations.buildRichReferenceWrapper
 import org.jetbrains.kotlin.ir.builders.irBlockBody
 import org.jetbrains.kotlin.ir.builders.irGet
 import org.jetbrains.kotlin.ir.builders.irGetField
@@ -63,6 +64,7 @@ import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -75,6 +77,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrPropertyReference
+import org.jetbrains.kotlin.ir.expressions.IrRichPropertyReference
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrBranchImpl
@@ -82,9 +85,9 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrElseBranchImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrRichPropertyReferenceImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrVarargImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrWhenImpl
-import org.jetbrains.kotlin.ir.interpreter.getAnnotation
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrConstructorSymbol
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
@@ -93,16 +96,18 @@ import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.IrTypeArgument
 import org.jetbrains.kotlin.ir.types.getClass
 import org.jetbrains.kotlin.ir.types.impl.IrAbstractSimpleType
 import org.jetbrains.kotlin.ir.types.makeNullable
+import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
+import org.jetbrains.kotlin.ir.util.arguments
 import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.companionObject
 import org.jetbrains.kotlin.ir.util.copyTo
 import org.jetbrains.kotlin.ir.util.file
 import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.getAnnotation
 import org.jetbrains.kotlin.ir.util.getPropertyGetter
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isVararg
@@ -113,10 +118,10 @@ import org.jetbrains.kotlin.name.CallableId
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtImplementationDetail
 import org.jetbrains.kotlin.psi.stubs.elements.KtStubElementTypes
 import org.jetbrains.kotlin.resolve.DescriptorUtils
 import org.jetbrains.kotlin.types.KotlinType
-import java.lang.reflect.Field
 import java.util.function.Predicate
 
 // xlj
@@ -168,7 +173,7 @@ val realmObjectClassIds = realmObjectTypes.map { name -> ClassId(PACKAGE_TYPES, 
 // There is currently no way to determine this within the resolved type system and there is
 // probably no such option around the corner.
 // https://kotlinlang.slack.com/archives/C03PK0PE257/p1694599154558669
-@OptIn(SymbolInternals::class)
+@OptIn(SymbolInternals::class, KtImplementationDetail::class)
 val FirClassSymbol<*>.isBaseRealmObject: Boolean
     get() = this.classKind == ClassKind.CLASS &&
         this.fir.superTypeRefs.any { typeRef ->
@@ -382,7 +387,7 @@ data class SchemaProperty(
     companion object {
         fun getPersistedName(declaration: IrProperty): String {
             @Suppress("UNCHECKED_CAST")
-            return (declaration.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName()).arguments[0] as IrConstImpl).value?.toString() ?: ""
+            return (declaration.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName())?.arguments[0] as IrConstImpl).value?.toString() ?: ""
         }
     }
 }
@@ -404,7 +409,6 @@ internal fun <T : IrExpression> buildOf(
         type = containerType.typeWith(elementType),
         symbol = function,
         typeArgumentsCount = 1,
-//        valueArgumentsCount = 1,
         origin = null,
         superQualifierSymbol = null)
         .apply {
@@ -576,45 +580,67 @@ fun IrBlockBuilder.createSafeCallConstruction(
     }
 }
 
-/**
- * Using reflection to invoke the `arguments` attribute of the `IrSimpleType` to determine the enclosing type
- * of the `RealmList`.
- * This work around is needed since `IrSimpleType` became an abstract class in Kotlin 1.7 (see https://github.com/JetBrains/kotlin/commit/53210770a6877c5c08735070f8eff3e33573f0f5)
- * which causes the compiler to throw: "java.lang.IncompatibleClassChangeError: Found class org.jetbrains.kotlin.ir.types.IrSimpleType, but interface was expected"
- * when the compiler plugin is compiled with Kotlin 1.6.10.
- */
-// FIXME remove when upgrading to Kotlin 1.7 (revert to usage of `(backingField.type as IrSimpleType).arguments[0] as IrSimpleType` instead)
-fun getCollectionElementType(backingFieldType: IrType): IrType? {
-    if (backingFieldType is IrSimpleType) {
-        val args: Field = backingFieldType::class.java.getDeclaredField("arguments")
-        args.isAccessible = true
-        @Suppress("UNCHECKED_CAST")
-        val values: List<IrTypeArgument> = args.get(backingFieldType) as List<IrTypeArgument>
-        if (values.isNotEmpty()) {
-            return (values[0] as IrType).type
-        }
+internal fun IrPluginContext.createRichPropertyReference(
+    property: IrProperty,
+    type: IrType,
+    startOffset: Int,
+    endOffset: Int,
+    parent: IrDeclarationParent
+): IrRichPropertyReferenceImpl {
+    val getter = requireNotNull(property.getter) {
+        "Property ${property.name} has no getter"
     }
-    return null
+
+    val getterFunction = irBuiltIns.buildRichReferenceWrapper(
+        target = getter,
+        parent = parent,
+        boundReceiverType = null,
+        parameterTypes = getter.parameters.map { it.type },
+        returnType = getter.returnType
+    )
+
+    val setterFunction = property.setter?.let { setter ->
+        irBuiltIns.buildRichReferenceWrapper(
+            target = setter,
+            parent = parent,
+            boundReceiverType = null,
+            parameterTypes = setter.parameters.map { it.type },
+            returnType = setter.returnType
+        )
+    }
+
+    return IrRichPropertyReferenceImpl(
+        startOffset = startOffset,
+        endOffset = endOffset,
+        type = type,
+        reflectionTargetSymbol = property.symbol,
+        getterFunction = getterFunction,
+        setterFunction = setterFunction
+    )
+}
+
+fun getCollectionElementType(backingFieldType: IrType): IrType? {
+    val simpleType = backingFieldType as? IrSimpleType ?: return null
+    return simpleType.arguments.firstOrNull()?.typeOrNull
 }
 
 fun getBacklinksTargetType(backingField: IrField): IrType {
     (backingField.initializer!!.expression as IrCall).let { irCall ->
-        val propertyReference = irCall.arguments[1] as IrPropertyReference
-        val propertyType = (propertyReference.type as IrAbstractSimpleType)
+        val propertyType = (irCall.arguments[1]!!.type as IrAbstractSimpleType)
         return propertyType.arguments[0] as IrType
     }
 }
 
 fun getBacklinksTargetPropertyType(declaration: IrProperty): IrType? {
     val backingField: IrField = declaration.backingField!!
-
     (backingField.initializer!!.expression as IrCall).let { irCall ->
-        val targetPropertyParameter = irCall.arguments[1]
-
-        // Limit linkingObjects to accept only initialization parameters
-        if (targetPropertyParameter is IrPropertyReference) {
-            val propertyType = (targetPropertyParameter.type as IrAbstractSimpleType)
-            return propertyType.arguments[1] as IrType
+        val referenceType = when (val targetPropertyParameter = irCall.arguments[1]) {
+            is IrRichPropertyReference -> targetPropertyParameter.type
+            is IrPropertyReference -> targetPropertyParameter.type
+            else -> null
+        }
+        if (referenceType != null) {
+            return referenceType.arguments?.getOrNull(1)?.typeOrNull
         } else {
             logError(
                 "Error in backlinks field ${declaration.name} - only direct property references are valid parameters.",
@@ -626,14 +652,17 @@ fun getBacklinksTargetPropertyType(declaration: IrProperty): IrType? {
 }
 
 fun getLinkingObjectPropertyName(backingField: IrField): String {
-    (backingField.initializer!!.expression as IrCall).let { irCall ->
-        val propertyReference = irCall.arguments[1] as IrPropertyReference
-        val targetProperty: IrProperty = propertyReference.symbol.owner
-        return if (targetProperty.hasAnnotation(PERSISTED_NAME_ANNOTATION)) {
-            SchemaProperty.getPersistedName(targetProperty)
-        } else {
-            targetProperty.name.identifier
-        }
+    val irCall = backingField.initializer!!.expression as IrCall
+    val propertyReference = irCall.arguments[1]
+    val targetProperty = when (propertyReference) {
+        is IrRichPropertyReference -> propertyReference.reflectionTargetSymbol?.owner as? IrProperty
+        is IrPropertyReference -> propertyReference.symbol.owner
+        else -> null
+    } ?: error("Expected an IrProperty reference, got ${propertyReference?.javaClass?.name}")
+    return if (targetProperty.hasAnnotation(PERSISTED_NAME_ANNOTATION)) {
+        SchemaProperty.getPersistedName(targetProperty)
+    } else {
+        targetProperty.name.identifier
     }
 }
 
@@ -643,7 +672,7 @@ fun getLinkingObjectPropertyName(backingField: IrField): String {
 fun getSchemaClassName(clazz: IrClass): String {
     return if (clazz.hasAnnotation(PERSISTED_NAME_ANNOTATION)) {
         @Suppress("UNCHECKED_CAST")
-        (clazz.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName()).arguments[0] as IrConstImpl).value?.toString() ?: ""
+        (clazz.getAnnotation(PERSISTED_NAME_ANNOTATION.asSingleFqName())?.arguments[0] as IrConstImpl).value?.toString() ?: ""
     } else {
         clazz.name.identifier
     }

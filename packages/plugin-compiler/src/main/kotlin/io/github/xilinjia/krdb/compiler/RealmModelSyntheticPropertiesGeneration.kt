@@ -92,7 +92,6 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrClassReferenceImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstructorCallImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
-import org.jetbrains.kotlin.ir.expressions.impl.IrPropertyReferenceImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrVarargImpl
 import org.jetbrains.kotlin.ir.expressions.impl.fromSymbolOwner
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
@@ -353,15 +352,12 @@ class RealmModelSyntheticPropertiesGeneration(private val pluginContext: IrPlugi
                                 typeArguments[0] = pluginContext.irBuiltIns.kClassClass.starProjectedType
                                 typeArguments[1] = objectPropertyType
                                 arguments[0] = elementKClassRef
-                                arguments[1] = IrPropertyReferenceImpl(
+                                arguments[1] = pluginContext.createRichPropertyReference(
+                                    property = property,
+                                    type = kPropertyType,
                                     startOffset = startOffset,
                                     endOffset = endOffset,
-                                    type = kPropertyType,
-                                    symbol = property.symbol,
-                                    typeArgumentsCount = 0,
-                                    field = null,
-                                    getter = property.getter?.symbol,
-                                    setter = property.setter?.symbol
+                                    parent = companion
                                 )
                             }
                         }
@@ -389,15 +385,12 @@ class RealmModelSyntheticPropertiesGeneration(private val pluginContext: IrPlugi
             kPropertyType
         ) { startOffset, endOffset ->
             primaryKey?.let {
-                IrPropertyReferenceImpl(
+                pluginContext.createRichPropertyReference(
+                    property = primaryKey,
+                    type = kPropertyType,
                     startOffset = startOffset,
                     endOffset = endOffset,
-                    type = kPropertyType,
-                    symbol = primaryKey.symbol,
-                    typeArgumentsCount = 0,
-                    field = null,
-                    getter = primaryKey.getter?.symbol,
-                    setter = primaryKey.setter?.symbol
+                    parent = companion
                 )
             } ?: IrConstImpl.constNull(
                 startOffset,

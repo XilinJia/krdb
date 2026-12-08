@@ -236,7 +236,6 @@ tasks {
              "iosArm64",
              "iosX64",
              "jvm",
-             "macosX64",
              "macosArm64",
              "android",
              "metadata",
@@ -296,12 +295,6 @@ tasks {
                          ":packages:jni-swig-stub:publishAllPublicationsToTestRepository",
                          ":packages:cinterop:publishJvmPublicationToTestRepository",
                          ":packages:library-base:publishJvmPublicationToTestRepository",
-                     )
-                 }
-                 "macosX64" -> {
-                     dependsOn(
-                         ":packages:cinterop:publishMacosX64PublicationToTestRepository",
-                         ":packages:library-base:publishMacosX64PublicationToTestRepository",
                      )
                  }
                  "macosArm64" -> {

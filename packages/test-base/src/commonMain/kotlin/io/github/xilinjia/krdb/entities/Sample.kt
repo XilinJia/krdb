@@ -170,6 +170,10 @@ class Sample : RealmObject {
     val listBacklinks by backlinks(Sample::objectListField)
     val setBacklinks by backlinks(Sample::objectSetField)
 
+//    val objectBacklinks by backlinks(Sample::nullableObject, Sample::class)
+//    val listBacklinks by backlinks(Sample::objectListField, Sample::class)
+//    val setBacklinks by backlinks(Sample::objectSetField, Sample::class)
+
     @PersistedName("persistedStringField")
     var publicStringField = "Realm"
 
