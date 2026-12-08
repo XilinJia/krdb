@@ -435,12 +435,6 @@ if (HOST_OS.isMacOs()) {
         }
     }
 
-    tasks.named("cinteropRealm_wrapperMacosX64") {
-        checkIfBuildingNativeLibs(this) {
-            dependsOn(capiMacosUniversal)
-        }
-    }
-
     tasks.named("cinteropRealm_wrapperMacosArm64") {
         checkIfBuildingNativeLibs(this) {
             dependsOn(capiMacosUniversal)
