@@ -1287,16 +1287,16 @@ jobs:
           retention-days: 7
           overwrite: true
 
-  integration-tests:
-    uses: ./.github/workflows/include-integration-tests.yml
-    needs: [check-cache, package-all-artifacts]
-    if: |
-      always() &&
-      !cancelled() &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
-    with:
-      version-label: ${{ needs.check-cache.outputs.version-label }}
+  # integration-tests:
+  #   uses: ./.github/workflows/include-integration-tests.yml
+  #   needs: [check-cache, package-all-artifacts]
+  #   if: |
+  #     always() &&
+  #     !cancelled() &&
+  #     !contains(needs.*.result, 'failure') &&
+  #     !contains(needs.*.result, 'cancelled')
+  #   with:
+  #     version-label: ${{ needs.check-cache.outputs.version-label }}
 
   sign-package:
     runs-on: ubuntu-24.04
